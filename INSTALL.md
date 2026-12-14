@@ -91,7 +91,7 @@ variables d'environnement) — à adapter dans le code si le NAS ou son point
 de montage change :
 ```python
 SONARR_WATCH_DIRS = [Path("/mnt/mouflosyno/Emby-Media/Manga")]
-SONARR_REVIEW_DIR = Path("/mnt/mouflosyno/MouFlanimexer/A traiter (intervention manuelle)")
+SONARR_REVIEW_DIR = Path("/mnt/mouflosyno/MouFluXer/MouFlanimexer/A traiter (intervention manuelle)")
 SONARR_STATE_PATH = Path("/opt/mouflanimexer/sonarr_watch_state.json")
 PORT = 5000
 ```

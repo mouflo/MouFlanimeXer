@@ -156,7 +156,7 @@ systemctl restart mouflanimexer
 
 Tout se règle dans la page **⚙️ Réglages** → Dossiers (avec un explorateur pour choisir les dossiers) :
 
-- **Dossier de travail** (par défaut `/mnt/mouflosyno/MouFlanimexer`) : il reçoit `FICHIER OK/`, `Miroir/`, `ASS/`, `Log/`, `Previews/` et les dossiers « À traiter » ;
+- **Dossier de travail** (par défaut `/mnt/mouflosyno/MouFluXer/MouFlanimexer`) : il reçoit `FICHIER OK/`, `Miroir/`, `ASS/`, `Log/`, `Previews/` et les dossiers « À traiter » ;
 - **Dossier proposé au scan** (facultatif) ;
 - **Dossiers surveillés** par le traitement automatique Sonarr (par défaut `/mnt/mouflosyno/Emby-Media/Manga`).
 

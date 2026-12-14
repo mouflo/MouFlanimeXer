@@ -72,7 +72,7 @@ Historique V2.x :
     ("poursuite sans elle") et produisait un fichier "OK" mais
     visuellement incomplet, sans que ce soit facilement repérable.
     Désormais : le fichier original est déplacé tel quel (non traité)
-    vers "/mnt/mouflosyno/MouFlanimexer/A traiter (police manquante)"
+    vers "/mnt/mouflosyno/MouFluXer/MouFlanimexer/A traiter (police manquante)"
     (structure Série/Saison conservée) ; un résumé récapitule tous les
     fichiers zappés à la fin du traitement de toute la file ; une
     notification Telegram groupée est envoyée dans la foulée (config
@@ -525,6 +525,7 @@ class _LoggedList(list):
 
 import auth
 auth.init_app(app)  # page de connexion + protection de toutes les routes (v3.31)
+import integrite     # v3.34 : contrôle rapide d'intégrité (zones nulles, fichier coupé), lecture seule
 import compression   # réponses texte compressées (gzip) : beaucoup moins de données au téléphone
 compression.init_app(app)
 import apparence
@@ -565,7 +566,7 @@ UNDETERMINED_LANGS = {None, "", "und", "undetermined", "mis", "zxx"}
 # v3.32 : dossiers réglables depuis la page ⚙️ Réglages (data/paths.json, hors GitHub).
 # Sans réglage : les chemins habituels. Le surveillant Sonarr (cron) relit le même fichier.
 PATHS_FILE = Path(__file__).resolve().parent / "data" / "paths.json"
-DEFAULT_WORK_ROOT = "/mnt/mouflosyno/MouFlanimexer"
+DEFAULT_WORK_ROOT = "/mnt/mouflosyno/MouFluXer/MouFlanimexer"
 DEFAULT_WATCH_DIRS = ["/mnt/mouflosyno/Emby-Media/Manga"]
 
 
@@ -670,6 +671,7 @@ PENDING_REVIEW_DIR = WORK_ROOT / "A traiter (police manquante)"
 SONARR_WATCH_DIRS = [Path(p) for p in (_PATHS["sonarr_watch_dirs"] if "sonarr_watch_dirs" in _PATHS else DEFAULT_WATCH_DIRS)]   # liste vide = surveillance désactivée
 SONARR_REVIEW_DIR = WORK_ROOT / "A traiter (intervention manuelle)"
 WATCH_MP4 = bool(_PATHS.get("watch_mp4", True))      # v3.33 : le surveillant traite aussi les .mp4 (devenus .mkv)
+CONTROLE_INTEGRITE = bool(_PATHS.get("controle_integrite", True))   # v3.34 : contrôle rapide du fichier source (téléchargement raté) avant tout traitement
 SONARR_STATE_PATH = Path("/opt/mouflanimexer/sonarr_watch_state.json")
 # Un fichier doit être stable (non modifié) depuis au moins ce délai avant
 # d'être traité, pour ne jamais toucher un import Sonarr encore en cours.
@@ -977,6 +979,8 @@ def notify_sonarr_result(path, status, message):
         emoji, title = "✅", "Traité automatiquement avec succès"
     elif status == "review":
         emoji, title = "⚠️", "Mis de côté — vérification manuelle nécessaire"
+    elif str(message).startswith("Fichier abîmé"):
+        emoji, title = "🩹", "Fichier abîmé — à retélécharger"
     else:
         emoji, title = "❌", "Échec du traitement"
 
@@ -3222,6 +3226,15 @@ def process_file_gen(path: Path, tmpdir: Path, mirror_root=None, scan_root=None,
 
 def _process_file_gen(path: Path, tmpdir: Path, mirror_root=None, scan_root=None, apply_extra_sub_lang=True, output_dir=None):
     yield ("info", f"Début du traitement de : {path.name}")
+    if CONTROLE_INTEGRITE:   # v3.34 : un fichier abîmé (téléchargement raté) n'est jamais traité ; il reste tel quel
+        ctl = integrite.controler(str(path))
+        if not ctl["ok"]:
+            msg = "Fichier abîmé, non traité (à retélécharger) : " + " ; ".join(ctl["raisons"])
+            log_decision(path, "abime", message=msg)
+            yield ("error", msg)
+            return
+        if ctl["incertain"]:
+            yield ("warn", "Contrôle d'intégrité : " + ctl["incertain"] + ", traitement poursuivi")
     info = mkvmerge_json(path)
     
     # Mémoriser les marges déjà validées dans cette série pour éviter re-demander

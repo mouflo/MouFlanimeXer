@@ -51,13 +51,14 @@
         <h2>📁 Dossiers</h2>
         <div class="sub">Le dossier de travail reçoit les fichiers terminés, les copies miroir, le journal et les fichiers « À traiter ». L'appli redémarre après l'enregistrement (impossible pendant un traitement).</div>
         <div class="field"><label for="pWork">Dossier de travail</label>
-            <div class="row nowrap"><input type="text" id="pWork" autocapitalize="off" spellcheck="false" placeholder="/mnt/mouflosyno/MouFlanimexer"><button class="btn ghost" data-browse="pWork">📂 Parcourir</button></div></div>
+            <div class="row nowrap"><input type="text" id="pWork" autocapitalize="off" spellcheck="false" placeholder="/mnt/mouflosyno/MouFluXer/MouFlanimexer"><button class="btn ghost" data-browse="pWork">📂 Parcourir</button></div></div>
         <div class="field"><label for="pScan">Dossier proposé au scan (facultatif : sinon le dossier de travail)</label>
             <div class="row nowrap"><input type="text" id="pScan" autocapitalize="off" spellcheck="false" placeholder="(dossier de travail)"><button class="btn ghost" data-browse="pScan">📂 Parcourir</button></div></div>
         <div class="field"><label>Dossiers surveillés (nouveaux épisodes importés par Sonarr, traités automatiquement)</label>
             <div id="pWatch"></div>
             <div class="row" style="margin-top:6px"><button class="btn ghost" id="pWatchAdd">➕ Ajouter un dossier surveillé</button></div></div>
         <label class="check"><input type="checkbox" id="pMp4"> Traiter aussi les .mp4 importés (ils deviennent des .mkv ; l'original n'est retiré qu'une fois le .mkv vérifié et en place)</label>
+        <label class="check"><input type="checkbox" id="pInteg"> Contrôler chaque fichier avant traitement (repère les téléchargements ratés : trous remplis de zéros, fichier coupé ; un fichier abîmé n'est pas touché et une alerte Telegram est envoyée)</label>
         <div class="tabsinfo" id="folderInfo"></div>
         <div class="row" style="margin-top:12px"><button class="btn" id="pSave">Enregistrer et redémarrer</button></div>
         <div id="pMsg"></div>
@@ -103,13 +104,13 @@ $('pWatch').addEventListener('click', e => { const d = e.target.dataset.delw; if
 $('pWatchAdd').addEventListener('click', () => browseFolder(watch[0] || '/mnt', path => { if (!watch.includes(path)) watch.push(path); renderWatch(); }));
 async function loadPaths() {
     const p = await api('/api/settings/paths');
-    $('pWork').value = p.work_root || ''; $('pScan').value = p.scan_default || ''; watch = p.watch_dirs || []; renderWatch(); $('pMp4').checked = p.watch_mp4 !== false;
+    $('pWork').value = p.work_root || ''; $('pScan').value = p.scan_default || ''; watch = p.watch_dirs || []; renderWatch(); $('pMp4').checked = p.watch_mp4 !== false; $('pInteg').checked = p.controle_integrite !== false;
     const f = await api('/api/settings/folders');
     $('folderInfo').innerHTML = '<b>Dossiers utilisés actuellement :</b><br>' + f.folders.map(x => `${esc(x.label)} : ${esc(x.path)}${x.ok ? '' : ' <span style="color:var(--muted)">(créé au premier usage)</span>'}`).join('<br>');
 }
 $('pSave').addEventListener('click', async () => {
     if (!confirm('Enregistrer ces dossiers ? L\'appli va redémarrer (quelques secondes).')) return;
-    const r = await post('/api/settings/paths', {work_root: $('pWork').value, scan_default: $('pScan').value, watch_dirs: watch, watch_mp4: $('pMp4').checked});
+    const r = await post('/api/settings/paths', {work_root: $('pWork').value, scan_default: $('pScan').value, watch_dirs: watch, watch_mp4: $('pMp4').checked, controle_integrite: $('pInteg').checked});
     if (!r.ok) return say('pMsg', r.error, false);
     say('pMsg', r.message, 'warn');
     for (let i = 0; i < 40; i++) { await new Promise(res => setTimeout(res, 2000)); try { const x = await fetch('/api/settings/paths'); if (x.ok) { await loadPaths(); return say('pMsg', 'Dossiers relus.', true); } } catch (e) {} }

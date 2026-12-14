@@ -177,6 +177,7 @@ def init_app(app, version_fn, telegram_path, sonarr_path, folders_fn, paths_file
                         "scan_default": cur.get("scan_default") or "",
                         "watch_dirs": cur["sonarr_watch_dirs"] if "sonarr_watch_dirs" in cur else defaults.get("sonarr_watch_dirs", []),
                         "watch_mp4": bool(cur.get("watch_mp4", True)),
+                        "controle_integrite": bool(cur.get("controle_integrite", True)),
                         "busy": bool(busy_fn and busy_fn())})
 
     @app.route("/api/settings/paths", methods=["POST"])
@@ -196,7 +197,8 @@ def init_app(app, version_fn, telegram_path, sonarr_path, folders_fn, paths_file
                 return jsonify({"ok": False, "error": f"Dossier introuvable sur le serveur ({label}) : « {value} ». Rien n'a été enregistré."}), 400
         if not os.access(work, os.W_OK):
             return jsonify({"ok": False, "error": f"Impossible d'écrire dans « {work} » (droits ? partage en lecture seule ?). Rien n'a été enregistré."}), 400
-        _write(paths_file, {"work_root": work, "scan_default": scan, "sonarr_watch_dirs": watch, "watch_mp4": bool(body.get("watch_mp4", True))})
+        _write(paths_file, {"work_root": work, "scan_default": scan, "sonarr_watch_dirs": watch, "watch_mp4": bool(body.get("watch_mp4", True)),
+                            "controle_integrite": bool(body.get("controle_integrite", True))})
         logger.info("Dossiers mis à jour depuis la page web : travail %s · scan %s · surveillés %s", work, scan or "(travail)", ", ".join(watch) or "(aucun)")
         threading.Thread(target=lambda: (time.sleep(1.5), os._exit(0)), daemon=True).start()   # systemd relance l'appli
         return jsonify({"ok": True, "message": "Enregistré. L'appli redémarre pour relire les dossiers… (le surveillant Sonarr les prend au prochain passage)"})
